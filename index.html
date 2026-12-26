@@ -97,14 +97,16 @@
   .metric-value .unit{ font-size:8px; letter-spacing:.02em; color:#70839c; }
 
   .dock{
-    position:fixed; left:50%; bottom:22px; z-index:3;
+    position:fixed; left:50%; bottom:18px; z-index:3;
     transform:translateX(-50%);
-    display:flex; align-items:center; gap:13px;
-    padding:9px 12px; border:1px solid rgba(126,198,255,.15);
-    border-radius:15px; background:linear-gradient(180deg, rgba(34,42,58,.84), rgba(17,21,31,.88));
+    display:flex; flex-direction:column; gap:11px;
+    width:min(760px, calc(100vw - 32px));
+    padding:12px 16px 13px; border:1px solid rgba(126,198,255,.15);
+    border-radius:16px; background:linear-gradient(180deg, rgba(34,42,58,.88), rgba(17,21,31,.92));
     backdrop-filter:blur(18px) saturate(1.2);
     box-shadow:0 20px 55px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.055);
   }
+  .dock-row{ display:flex; align-items:center; gap:13px; min-width:0; }
   .btn{
     appearance:none; display:inline-flex; align-items:center; gap:7px;
     padding:8px 11px; border:1px solid rgba(126,198,255,.17);
@@ -120,12 +122,8 @@
   .btn .icon-play{ display:none; }
   body.paused .btn .icon-pause{ display:none; }
   body.paused .btn .icon-play{ display:block; }
-  .sep-v{ width:1px; height:21px; background:rgba(126,198,255,.12); flex:0 0 auto; }
-  .damp{ display:flex; align-items:center; gap:9px; min-width:0; }
-  .damp-label{ font:9px/1 var(--mono); letter-spacing:.12em; color:#6d7d94; white-space:nowrap; }
-  .damp-label b{ color:#9fdcf0; font-weight:500; }
   input[type="range"]{
-    appearance:none; -webkit-appearance:none; width:112px; height:3px; margin:0;
+    appearance:none; -webkit-appearance:none; width:100%; height:3px; margin:0;
     border-radius:99px; cursor:pointer; outline:none;
     background:linear-gradient(90deg, var(--accent) 0 var(--pct,20%), rgba(150,190,220,.15) var(--pct,20%) 100%);
   }
@@ -140,11 +138,23 @@
     border:1px solid rgba(101,230,255,.9); box-shadow:0 0 12px rgba(101,230,255,.65); cursor:grab;
   }
   input[type="range"]:focus-visible{ outline:2px solid rgba(101,230,255,.45); outline-offset:4px; }
-  .damp output{
-    width:32px; text-align:right; color:#a9e9f8;
-    font:10px/1 var(--mono); font-variant-numeric:tabular-nums;
+  .sliders{
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px 20px;
+    padding-top:11px; border-top:1px solid rgba(126,198,255,.10);
   }
-  .hint{ font:9px/1.4 var(--sans); letter-spacing:.04em; color:#5c6a80; white-space:nowrap; }
+  .ctrl{
+    display:grid; grid-template-columns:1fr auto; grid-template-areas:"label val" "range range";
+    align-items:center; gap:7px 8px; min-width:0; cursor:pointer;
+  }
+  .ctrl-label{ grid-area:label; font:9px/1 var(--mono); letter-spacing:.1em; color:#7f90a8; white-space:nowrap; }
+  .ctrl-label b{ color:#9fdcf0; font-weight:500; }
+  .ctrl-val{
+    grid-area:val; display:flex; align-items:baseline; gap:3px; justify-self:end;
+    color:#a9e9f8; font:11px/1 var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .ctrl-val small{ font-size:8px; letter-spacing:.03em; color:#667892; }
+  .ctrl input[type="range"]{ grid-area:range; }
+  .hint{ margin-left:auto; font:9px/1.4 var(--sans); letter-spacing:.04em; color:#5c6a80; white-space:nowrap; }
   .hint kbd{
     font:8px/1 var(--mono); color:#93a7bd; padding:2px 4px;
     border:1px solid rgba(126,198,255,.16); border-radius:4px; background:rgba(255,255,255,.03);
@@ -161,7 +171,8 @@
     .metric-value{ font-size:13px; }
     .readouts{ padding:9px 2px; }
     .hint{ display:none; }
-    .dock{ bottom:14px; }
+    .dock{ bottom:10px; width:calc(100vw - 20px); padding:10px 12px 11px; gap:9px; border-radius:14px; }
+    .sliders{ gap:8px 14px; padding-top:10px; }
   }
   @media (max-width: 520px){
     .formula{ display:none; }
@@ -173,11 +184,13 @@
     .metric{ padding:0 7px; }
     .metric-label{ font-size:7px; letter-spacing:.08em; }
     .metric-value{ font-size:12px; }
-    .btn{ padding:9px; }
-    .btn span{ display:none; }
-    .dock{ gap:9px; padding:8px 10px; max-width:calc(100vw - 24px); }
-    input[type="range"]{ width:78px; }
-    .damp{ gap:7px; }
+    .dock-row{ gap:8px; }
+    .btn{ padding:8px 9px; }
+    .sliders{ gap:8px 10px; }
+    .ctrl{ gap:6px 4px; }
+    .ctrl-label{ font-size:8px; letter-spacing:.04em; }
+    .ctrl-val{ font-size:10px; }
+    .ctrl-val small{ font-size:7px; }
   }
   @media (max-width: 430px){
     .readouts{ grid-template-columns:repeat(2, minmax(44px, auto)); }
@@ -186,12 +199,12 @@
   @media (max-width: 380px){
     .sub{ display:none; }
     .params{ display:none; }
-    .damp output{ width:26px; }
   }
   @media (max-height: 540px){
     .formula,.params{ display:none; }
     .hud{ padding:14px 18px; }
-    .dock{ bottom:10px; }
+    .dock{ bottom:8px; gap:8px; padding-top:9px; padding-bottom:10px; }
+    .sliders{ padding-top:8px; }
   }
   @media (prefers-reduced-motion: reduce){
     .dot{ animation:none; }
@@ -223,9 +236,9 @@
         <span class="var">α</span><span class="op">=</span>−(<span class="var">g</span>/<span class="var">L</span>)·sin<span class="var">θ</span><span class="op">−</span><span class="var">k</span>·<span class="var">ω</span>
       </p>
       <p class="params">
-        <span>L <b>200px</b></span><span class="sep">/</span>
-        <span>g <b>9.8</b><span class="g-unit"> m·s⁻²</span></span><span class="sep">/</span>
-        <span>k <b id="kInline">0.08</b></span><span class="sep theta0-sep">/</span>
+        <span>L <b id="lInline">200</b>px</span><span class="sep">/</span>
+        <span>g <b id="gInline">9.8</b><span class="g-unit"> m·s⁻²</span></span><span class="sep">/</span>
+        <span>k <b id="kInline">0.005</b></span><span class="sep theta0-sep">/</span>
         <span class="theta0">θ₀ <b>45°</b></span>
       </p>
     </div>
@@ -247,24 +260,36 @@
   </div>
 </header>
 
-<footer class="dock">
-  <button id="pauseBtn" class="btn primary" type="button" aria-pressed="false" aria-label="暂停模拟">
-    <svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
-    <svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.2 2.6a.8.8 0 0 1 1.2-.7l8 5.4a.8.8 0 0 1 0 1.4l-8 5.4a.8.8 0 0 1-1.2-.7V2.6Z"/></svg>
-    <span>暂停</span>
-  </button>
-  <button id="resetBtn" class="btn" type="button" aria-label="重置到初始 45 度">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 6.2A5.4 5.4 0 1 0 13 9.6"/><path d="M13.4 2.6v3.8H9.6"/></svg>
-    <span>重置</span>
-  </button>
-  <span class="sep-v" aria-hidden="true"></span>
-  <label class="damp" for="damping">
-    <span class="damp-label">阻尼 <b>k</b></span>
-    <input id="damping" type="range" min="0" max="0.4" step="0.01" value="0.08" aria-label="空气阻尼系数 k">
-    <output id="kVal" for="damping">0.08</output>
-  </label>
-  <span class="sep-v" aria-hidden="true"></span>
-  <span class="hint">拖动摆球 · <kbd>Space</kbd> 暂停 · <kbd>R</kbd> 重置</span>
+<footer class="dock" id="dock">
+  <div class="dock-row">
+    <button id="pauseBtn" class="btn primary" type="button" aria-pressed="false" aria-label="暂停模拟">
+      <svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
+      <svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.2 2.6a.8.8 0 0 1 1.2-.7l8 5.4a.8.8 0 0 1 0 1.4l-8 5.4a.8.8 0 0 1-1.2-.7V2.6Z"/></svg>
+      <span>暂停</span>
+    </button>
+    <button id="resetBtn" class="btn" type="button" aria-label="重置摆动，回到初始 45 度">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 6.2A5.4 5.4 0 1 0 13 9.6"/><path d="M13.4 2.6v3.8H9.6"/></svg>
+      <span>重置摆动</span>
+    </button>
+    <span class="hint">拖动摆球 · <kbd>Space</kbd> 暂停 · <kbd>R</kbd> 重置</span>
+  </div>
+  <div class="sliders" role="group" aria-label="实时参数控制面板">
+    <label class="ctrl" for="length">
+      <span class="ctrl-label">摆长 <b>L</b></span>
+      <span class="ctrl-val"><output id="lVal" for="length">200</output><small>px</small></span>
+      <input id="length" type="range" min="100" max="350" step="1" value="200" aria-label="摆长 L，单位像素">
+    </label>
+    <label class="ctrl" for="gravity">
+      <span class="ctrl-label">重力 <b>g</b></span>
+      <span class="ctrl-val"><output id="gVal" for="gravity">9.8</output><small>m/s²</small></span>
+      <input id="gravity" type="range" min="1" max="25" step="0.1" value="9.8" aria-label="重力加速度 g，单位米每二次方秒">
+    </label>
+    <label class="ctrl" for="damping">
+      <span class="ctrl-label">阻尼 <b>k</b></span>
+      <span class="ctrl-val"><output id="kVal" for="damping">0.005</output><small>s⁻¹</small></span>
+      <input id="damping" type="range" min="0" max="0.010" step="0.001" value="0.005" aria-label="空气阻尼系数 k">
+    </label>
+  </div>
 </footer>
 
 <script>
@@ -272,14 +297,14 @@
   'use strict';
 
   // ---- 物理参数 ----------------------------------------------------------
-  // 100 px = 1 m，因此 g = 9.8 m/s² 映射为 980 px/s²，L = 200 px。
-  // 这样方程 α = -(g/L)·sinθ - k·ω 与画面尺度保持统一。
-  const G = 9.8;                    // m/s²
-  const PIXELS_PER_METER = 100;
-  const GRAVITY_PX = G * PIXELS_PER_METER; // 980 px/s²
-  const L = 200;                    // 摆长（px）
+  // 100 px = 1 m，因此滑块上的 g（m/s²）乘以 100 得到像素空间重力加速度。
+  // 实际摆长 effectiveL 由滑块值 L 再结合视口与控制面板位置得出，
+  // 方程 α = -(g/L)·sinθ - k·ω 始终与画面上的真实摆长、真实重力保持统一。
+  const PIXELS_PER_METER = 100;     // 屏幕尺度：100 px = 1 m
   const THETA0 = Math.PI / 4;       // 初始摆角 45°
-  const DEFAULT_K = 0.08;           // 空气阻尼系数（s⁻¹）
+  const DEFAULT_L = 200;            // 默认摆长（px），滑块范围 100–350
+  const DEFAULT_G = 9.8;            // 默认重力加速度（m/s²），滑块范围 1–25
+  const DEFAULT_K = 0.005;          // 默认阻尼系数（s⁻¹），滑块范围 0–0.010
   const MAX_ANGLE = 80 * Math.PI / 180;
   const FIXED_DT = 1 / 240;
   const TAU = Math.PI * 2;
@@ -294,17 +319,28 @@
   const omegaVal = document.getElementById('omegaVal');
   const periodVal = document.getElementById('periodVal');
   const statusText = document.getElementById('statusText');
+  const lVal = document.getElementById('lVal');
+  const gVal = document.getElementById('gVal');
   const kVal = document.getElementById('kVal');
+  const lInline = document.getElementById('lInline');
+  const gInline = document.getElementById('gInline');
   const kInline = document.getElementById('kInline');
+  const lengthEl = document.getElementById('length');
+  const gravityEl = document.getElementById('gravity');
   const dampingEl = document.getElementById('damping');
   const pauseBtn = document.getElementById('pauseBtn');
   const resetBtn = document.getElementById('resetBtn');
+  const dockEl = document.getElementById('dock');
 
   // ---- 状态 --------------------------------------------------------------
   let W = 0, H = 0, dpr = 1;
   let theta = THETA0;
   let omega = 0;
+  let length = DEFAULT_L;
+  let gravity = DEFAULT_G;
   let damping = DEFAULT_K;
+  let gravityPx = gravity * PIXELS_PER_METER; // 参与像素空间计算的重力
+  let effectiveL = DEFAULT_L;       // 结合视口与控制面板布局后的实际摆长
   let paused = false;
   let dragging = false;
   let hovering = false;
@@ -316,7 +352,20 @@
   let bgCtx = bg.getContext('2d');
   const pivot = { x: 0, y: 0 };
 
-  const period = TAU * Math.sqrt(L / GRAVITY_PX);
+  function smallAnglePeriod() {
+    return TAU * Math.sqrt(effectiveL / gravityPx);
+  }
+
+  function geometry() {
+    // 摆心固定在画布上半部；实际摆长同时受水平半宽和底部控制面板上沿约束，
+    // 保证滑块拉到 350px 或窄屏下，摆球也不会被视口与控制面板裁切。
+    pivot.x = W / 2;
+    pivot.y = Math.max(104, H * 0.5 - 118);
+    const dockTop = dockEl.getBoundingClientRect().top;
+    const availV = dockTop - pivot.y - BOB_R - 18;
+    const availH = Math.min(pivot.x, W - pivot.x) - BOB_R - 12;
+    effectiveL = Math.max(40, Math.min(length, availV, availH));
+  }
 
   // ---- 尺寸与静态背景 ----------------------------------------------------
   function resize() {
@@ -330,9 +379,8 @@
     canvas.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    pivot.x = W / 2;
-    pivot.y = Math.max(104, H * 0.5 - 118);
-
+    geometry();
+    periodVal.textContent = smallAnglePeriod().toFixed(2);
     trail = [];
     buildBackground();
   }
@@ -374,7 +422,7 @@
     for (let x = offsetX; x < W; x += spacing) {
       for (let y = offsetY; y < H; y += spacing) {
         const d = Math.hypot(x - pivot.x, y - pivot.y);
-        const a = d < L * 1.9 ? 0.10 : 0.065;
+        const a = d < 380 ? 0.10 : 0.065;
         g.fillStyle = `rgba(132,184,224,${a})`;
         g.fillRect(x, y, 1, 1);
       }
@@ -391,63 +439,6 @@
       g.arc(x, y, r, 0, TAU);
       g.fill();
     }
-
-    // 摆心周围的同心刻度环
-    g.save();
-    g.translate(pivot.x, pivot.y);
-    g.lineWidth = 1;
-    for (const r of [68, 126, L]) {
-      g.strokeStyle = r === L ? 'rgba(101,230,255,0.12)' : 'rgba(101,230,255,0.06)';
-      g.beginPath();
-      g.arc(0, 0, r, 0, TAU);
-      g.stroke();
-    }
-
-    // 摆动包络（±80°）虚线
-    g.strokeStyle = 'rgba(120,225,255,0.26)';
-    g.lineWidth = 1;
-    g.setLineDash([1.5, 7]);
-    g.beginPath();
-    g.arc(0, 0, L, Math.PI / 2 - MAX_ANGLE, Math.PI / 2 + MAX_ANGLE);
-    g.stroke();
-    g.setLineDash([]);
-
-    // 10° 刻度，30° 长刻度
-    for (let deg = -80; deg <= 80; deg += 10) {
-      const a = Math.PI / 2 - deg * Math.PI / 180;
-      const long = Math.abs(deg) % 30 === 0;
-      const r1 = L + 2;
-      const r2 = L + (long ? 10 : 5.5);
-      g.strokeStyle = long ? 'rgba(135,232,255,0.38)' : 'rgba(120,190,225,0.17)';
-      g.lineWidth = long ? 1.2 : 1;
-      g.beginPath();
-      g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-      g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
-      g.stroke();
-    }
-
-    // 角度注记
-    if (H > 500) {
-      g.font = '8px ' + getComputedStyle(document.documentElement).getPropertyValue('--mono');
-      g.fillStyle = 'rgba(137,173,202,0.34)';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      for (const deg of [-60, -30, 0, 30, 60]) {
-        const a = Math.PI / 2 - deg * Math.PI / 180;
-        const r = L + 22;
-        g.fillText(deg + '°', Math.cos(a) * r, Math.sin(a) * r);
-      }
-    }
-
-    // 竖直参考线
-    g.strokeStyle = 'rgba(120,190,225,0.10)';
-    g.setLineDash([2, 7]);
-    g.beginPath();
-    g.moveTo(0, 24);
-    g.lineTo(0, L + 22);
-    g.stroke();
-    g.setLineDash([]);
-    g.restore();
 
     // 暗角
     const vignette = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.24, W / 2, H / 2, Math.max(W, H) * 0.78);
@@ -469,9 +460,68 @@
     g.fillRect(0, H - 130, W, 130);
   }
 
+  // 随摆长实时重绘的刻度环、±80° 摆动包络与角度注记
+  function drawGuides() {
+    const L = effectiveL;
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.lineWidth = 1;
+    for (const r of [68, 126, L]) {
+      ctx.strokeStyle = r === L ? 'rgba(101,230,255,0.12)' : 'rgba(101,230,255,0.06)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.stroke();
+    }
+
+    // 摆动包络（±80°）虚线
+    ctx.strokeStyle = 'rgba(120,225,255,0.26)';
+    ctx.setLineDash([1.5, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, L, Math.PI / 2 - MAX_ANGLE, Math.PI / 2 + MAX_ANGLE);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 10° 刻度，30° 长刻度
+    for (let deg = -80; deg <= 80; deg += 10) {
+      const a = Math.PI / 2 - deg * Math.PI / 180;
+      const long = Math.abs(deg) % 30 === 0;
+      const r1 = L + 2;
+      const r2 = L + (long ? 10 : 5.5);
+      ctx.strokeStyle = long ? 'rgba(135,232,255,0.38)' : 'rgba(120,190,225,0.17)';
+      ctx.lineWidth = long ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+      ctx.stroke();
+    }
+
+    // 角度注记
+    if (H > 500) {
+      ctx.font = '8px ' + getComputedStyle(document.documentElement).getPropertyValue('--mono');
+      ctx.fillStyle = 'rgba(137,173,202,0.34)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const deg of [-60, -30, 0, 30, 60]) {
+        const a = Math.PI / 2 - deg * Math.PI / 180;
+        const r = L + 22;
+        ctx.fillText(deg + '°', Math.cos(a) * r, Math.sin(a) * r);
+      }
+    }
+
+    // 竖直参考线
+    ctx.strokeStyle = 'rgba(120,190,225,0.10)';
+    ctx.setLineDash([2, 7]);
+    ctx.beginPath();
+    ctx.moveTo(0, 24);
+    ctx.lineTo(0, L + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   // ---- 物理 --------------------------------------------------------------
   function deriv(th, om) {
-    return [om, -(GRAVITY_PX / L) * Math.sin(th) - damping * om];
+    return [om, -(gravityPx / effectiveL) * Math.sin(th) - damping * om];
   }
 
   function integrate(h) {
@@ -486,8 +536,8 @@
 
   function bobPosition(th) {
     return {
-      x: pivot.x + Math.sin(th) * L,
-      y: pivot.y + Math.cos(th) * L
+      x: pivot.x + Math.sin(th) * effectiveL,
+      y: pivot.y + Math.cos(th) * effectiveL
     };
   }
 
@@ -500,7 +550,7 @@
   function dragLimit() {
     // 窄屏上收紧可拖拽角度，避免摆球被视口裁切
     const half = Math.min(pivot.x, W - pivot.x) - BOB_R - 10;
-    const limit = Math.asin(Math.min(1, Math.max(0.2, half / L)));
+    const limit = Math.asin(Math.min(1, Math.max(0.2, half / effectiveL)));
     return Math.min(MAX_ANGLE, limit);
   }
 
@@ -579,19 +629,49 @@
     trail = [];
     lastFrame = performance.now();
     setPaused(false);
+    updateHud(performance.now(), true);
   }
 
   pauseBtn.addEventListener('click', togglePause);
   resetBtn.addEventListener('click', resetSim);
 
+  function paintRange(el) {
+    const min = Number(el.min);
+    const max = Number(el.max);
+    const pct = ((Number(el.value) - min) / (max - min)) * 100;
+    el.style.setProperty('--pct', pct.toFixed(2) + '%');
+  }
+
+  function syncLength() {
+    length = Number(lengthEl.value);
+    geometry();
+    const shown = String(length);
+    lVal.textContent = shown;
+    lInline.textContent = shown;
+    paintRange(lengthEl);
+    periodVal.textContent = smallAnglePeriod().toFixed(2);
+  }
+
+  function syncGravity() {
+    gravity = Number(gravityEl.value);
+    gravityPx = gravity * PIXELS_PER_METER;
+    const shown = gravity.toFixed(1);
+    gVal.textContent = shown;
+    gInline.textContent = shown;
+    paintRange(gravityEl);
+    periodVal.textContent = smallAnglePeriod().toFixed(2);
+  }
+
   function syncDamping() {
     damping = Number(dampingEl.value);
-    const shown = damping.toFixed(2);
+    const shown = damping.toFixed(3);
     kVal.textContent = shown;
     kInline.textContent = shown;
-    const pct = (damping / 0.4) * 100;
-    dampingEl.style.setProperty('--pct', pct.toFixed(2) + '%');
+    paintRange(dampingEl);
   }
+
+  lengthEl.addEventListener('input', syncLength);
+  gravityEl.addEventListener('input', syncGravity);
   dampingEl.addEventListener('input', syncDamping);
 
   window.addEventListener('keydown', (e) => {
@@ -874,8 +954,8 @@
     c.closePath();
   }
 
-  function updateHud(now) {
-    if (now - lastHud < 70) return;
+  function updateHud(now, force) {
+    if (!force && now - lastHud < 70) return;
     lastHud = now;
     const deg = theta * RAD_TO_DEG;
     thetaVal.textContent = Math.abs(deg) < 0.05 ? '0.0' : deg.toFixed(1).replace('-', '−');
@@ -909,6 +989,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(bg, 0, 0, W, H);
 
+    drawGuides();
     drawTrail(now);
     drawAngleArc(now);
     drawRod(b, now);
@@ -916,14 +997,15 @@
     drawPivot(now);
     drawHover(b);
 
-    updateHud(now);
+    updateHud(now, false);
     requestAnimationFrame(frame);
   }
 
   // ---- 启动 --------------------------------------------------------------
-  periodVal.textContent = period.toFixed(2);
-  syncDamping();
   resize();
+  syncLength();
+  syncGravity();
+  syncDamping();
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
