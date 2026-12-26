@@ -61,6 +61,8 @@
     box-shadow:0 0 9px #63f5c0; animation:breathe 2.6s ease-in-out infinite;
   }
   body.paused .dot{ background:#ffc46b; box-shadow:0 0 9px #ffc46b; animation:none; }
+  body.mode-double .dot{ background:#c79bff; box-shadow:0 0 9px #c79bff; }
+  body.mode-double.paused .dot{ background:#ffc46b; box-shadow:0 0 9px #ffc46b; }
   @keyframes breathe{ 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.45; transform:scale(.8)} }
   .formula{
     margin:15px 0 0 50px; font:12px/1.5 "Cambria Math", Cambria, Georgia, serif;
@@ -122,6 +124,26 @@
   .btn .icon-play{ display:none; }
   body.paused .btn .icon-pause{ display:none; }
   body.paused .btn .icon-play{ display:block; }
+  .mode-switch{
+    display:inline-flex; align-items:center; gap:2px; padding:2px; flex:0 0 auto;
+    border:1px solid rgba(126,198,255,.16); border-radius:10px;
+    background:rgba(255,255,255,.025);
+  }
+  .seg{
+    appearance:none; border:0; border-radius:8px; padding:7px 9px; background:transparent;
+    color:#7f90a8; font:10px/1 var(--sans); letter-spacing:.05em; white-space:nowrap; cursor:pointer;
+    transition:color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+  .seg:hover{ color:#d9f6ff; background:rgba(101,230,255,.07); }
+  .seg.is-active{
+    color:#effdff; background:linear-gradient(180deg, rgba(101,230,255,.22), rgba(101,230,255,.07));
+    box-shadow:0 0 14px rgba(101,230,255,.12), inset 0 0 0 1px rgba(101,230,255,.28);
+  }
+  body.mode-double .seg.is-active{
+    background:linear-gradient(180deg, rgba(186,134,255,.24), rgba(120,140,255,.08));
+    box-shadow:0 0 14px rgba(170,130,255,.16), inset 0 0 0 1px rgba(186,150,255,.32);
+  }
+  .seg:focus-visible{ outline:2px solid rgba(101,230,255,.55); outline-offset:2px; }
   input[type="range"]{
     appearance:none; -webkit-appearance:none; width:100%; height:3px; margin:0;
     border-radius:99px; cursor:pointer; outline:none;
@@ -191,6 +213,13 @@
     .ctrl-label{ font-size:8px; letter-spacing:.04em; }
     .ctrl-val{ font-size:10px; }
     .ctrl-val small{ font-size:7px; }
+    .seg{ padding:7px 7px; font-size:9px; }
+  }
+  @media (max-width: 360px){
+    .dock-row{ gap:6px; }
+    .btn{ padding:7px 7px; gap:5px; font-size:10px; }
+    .seg{ padding:6px 5px; font-size:8.5px; letter-spacing:.02em; }
+    .mode-switch{ padding:1px; }
   }
   @media (max-width: 430px){
     .readouts{ grid-template-columns:repeat(2, minmax(44px, auto)); }
@@ -230,32 +259,32 @@
       <circle cx="33.2" cy="11.6" r="1.7" fill="#8f7bff"/>
     </svg>
     <div>
-      <h1>阻尼单摆<em>LAB</em></h1>
+      <h1><span id="modeTitle">阻尼单摆</span><em>LAB</em></h1>
       <p class="sub"><span class="dot" aria-hidden="true"></span><span id="statusText">RUNNING</span><span class="sub-tail"> · NATIVE CANVAS</span></p>
-      <p class="formula" aria-hidden="true">
+      <p class="formula" id="formulaLine" aria-hidden="true">
         <span class="var">α</span><span class="op">=</span>−(<span class="var">g</span>/<span class="var">L</span>)·sin<span class="var">θ</span><span class="op">−</span><span class="var">k</span>·<span class="var">ω</span>
       </p>
       <p class="params">
         <span>L <b id="lInline">200</b>px</span><span class="sep">/</span>
         <span>g <b id="gInline">9.8</b><span class="g-unit"> m·s⁻²</span></span><span class="sep">/</span>
         <span>k <b id="kInline">0.005</b></span><span class="sep theta0-sep">/</span>
-        <span class="theta0">θ₀ <b>45°</b></span>
+        <span class="theta0" id="theta0Info">θ₀ <b>45°</b></span>
       </p>
     </div>
   </div>
 
   <div class="readouts" aria-label="实时物理量">
     <div class="metric">
-      <span class="metric-label">摆角 / θ</span>
-      <span class="metric-value"><span id="thetaVal">45.0</span><span class="unit">°</span></span>
+      <span class="metric-label" id="thetaLabel">摆角 / θ</span>
+      <span class="metric-value"><span id="thetaVal">45.0</span><span class="unit" id="thetaUnit">°</span></span>
     </div>
     <div class="metric">
-      <span class="metric-label">角速度 / ω</span>
-      <span class="metric-value"><span id="omegaVal">0.00</span><span class="unit">rad/s</span></span>
+      <span class="metric-label" id="omegaLabel">角速度 / ω</span>
+      <span class="metric-value"><span id="omegaVal">0.00</span><span class="unit" id="omegaUnit">rad/s</span></span>
     </div>
     <div class="metric">
-      <span class="metric-label">小角周期 / T₀</span>
-      <span class="metric-value"><span id="periodVal">2.84</span><span class="unit">s</span></span>
+      <span class="metric-label" id="periodLabel">小角周期 / T₀</span>
+      <span class="metric-value"><span id="periodVal">2.84</span><span class="unit" id="periodUnit">s</span></span>
     </div>
   </div>
 </header>
@@ -271,6 +300,11 @@
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 6.2A5.4 5.4 0 1 0 13 9.6"/><path d="M13.4 2.6v3.8H9.6"/></svg>
       <span>重置摆动</span>
     </button>
+    <div class="mode-switch" role="group" aria-label="模拟模式">
+      <button id="modeSingle" class="seg is-active" type="button" aria-pressed="true" title="阻尼单摆基础模式：单根摆杆，初始角 45°">单摆</button>
+      <button id="modeDouble" class="seg" type="button" aria-pressed="false" title="进阶挑战：双摆混沌模拟器，两个摆球均由 RK4 积分驱动">双摆</button>
+      <button id="modeGhost" class="seg" type="button" aria-pressed="false" title="双摆 + 对照摆：两者初始角仅相差 0.1°，直观展示混沌对初值的敏感性">对照 +0.1°</button>
+    </div>
     <span class="hint">拖动摆球 · <kbd>Space</kbd> 暂停 · <kbd>R</kbd> 重置</span>
   </div>
   <div class="sliders" role="group" aria-label="实时参数控制面板">
@@ -311,6 +345,17 @@
   const RAD_TO_DEG = 180 / Math.PI;
   const BOB_R = 16;
   const TRAIL_MS = 620;
+  // ---- 进阶挑战 A：双摆混沌模拟器参数 -----------------------------------
+  // 两个质点质量相等 m1 = m2 = m，上摆杆长 L1 取滑块摆长 L，下摆杆长 L2 = 0.8·L1。
+  // 阻尼模型：在两个铰链处分别附加与角速度成正比的黏性力矩 −k·ω1、−k·ω2。
+  const DOUBLE_L2_RATIO = 0.8;
+  const DOUBLE_THETA1 = 120 * Math.PI / 180;  // 上摆初始角 120°
+  const DOUBLE_THETA2 = -30 * Math.PI / 180;  // 下摆初始角 −30°
+  const GHOST_DELTA = 0.1 * Math.PI / 180;    // 对照摆与主摆的初始角差 Δθ1 = 0.1°
+  const DOUBLE_BOB1_R = 12;                   // 中间摆球半径
+  const DOUBLE_TRAIL_MS = 1700;               // 彩虹拖尾残留时长
+  const DOUBLE_TRAIL_MAX = 520;               // 拖尾采样点上限
+  const GHOST_TRAIL_MS = 1100;
 
   // ---- DOM ---------------------------------------------------------------
   const canvas = document.getElementById('stage');
@@ -331,6 +376,21 @@
   const pauseBtn = document.getElementById('pauseBtn');
   const resetBtn = document.getElementById('resetBtn');
   const dockEl = document.getElementById('dock');
+  const modeTitle = document.getElementById('modeTitle');
+  const theta0Info = document.getElementById('theta0Info');
+  const formulaLine = document.getElementById('formulaLine');
+  const thetaLabel = document.getElementById('thetaLabel');
+  const thetaUnit = document.getElementById('thetaUnit');
+  const omegaLabel = document.getElementById('omegaLabel');
+  const omegaUnit = document.getElementById('omegaUnit');
+  const periodLabel = document.getElementById('periodLabel');
+  const periodUnit = document.getElementById('periodUnit');
+  const modeSingleBtn = document.getElementById('modeSingle');
+  const modeDoubleBtn = document.getElementById('modeDouble');
+  const modeGhostBtn = document.getElementById('modeGhost');
+
+  const SINGLE_FORMULA_HTML = formulaLine.innerHTML;
+  const DOUBLE_FORMULA_HTML = '<span class="var">α₁</span><span class="op">=</span><span class="var">N₁</span>/<span class="var">D</span><span class="op">−</span><span class="var">kω₁</span><span class="op">,</span> <span class="var">α₂</span><span class="op">=</span><span class="var">N₂</span>/<span class="var">D</span><span class="op">−</span><span class="var">kω₂</span><span class="op">,</span> <span class="var">D</span><span class="op">=</span><span class="var">L</span>₁(3<span class="op">−</span>cos 2(θ₁<span class="op">−</span>θ₂))';
 
   // ---- 状态 --------------------------------------------------------------
   let W = 0, H = 0, dpr = 1;
@@ -341,13 +401,24 @@
   let damping = DEFAULT_K;
   let gravityPx = gravity * PIXELS_PER_METER; // 参与像素空间计算的重力
   let effectiveL = DEFAULT_L;       // 结合视口与控制面板布局后的实际摆长
+  let effL1 = DEFAULT_L;            // 双摆上摆杆实际长度（px）
+  let effL2 = DEFAULT_L * DOUBLE_L2_RATIO;
+  let mode = 'single';              // 'single' | 'double'
+  let ghostOn = false;              // 双摆模式下是否显示 +0.1° 对照摆
+  // 双摆主摆状态：上摆角、下摆角、上摆角速度、下摆角速度
+  let dT1 = DOUBLE_THETA1, dT2 = DOUBLE_THETA2, dW1 = 0, dW2 = 0;
+  // 对照摆状态：初值只在上摆角上相差 GHOST_DELTA
+  let gT1 = DOUBLE_THETA1 + GHOST_DELTA, gT2 = DOUBLE_THETA2, gW1 = 0, gW2 = 0;
   let paused = false;
   let dragging = false;
-  let hovering = false;
+  let dragRod = 0;                  // 当前拖拽的是哪一根摆杆末端的球：1 上球 / 2 下球
+  let hoverRod = 0;
   let accumulator = 0;
   let lastFrame = performance.now();
   let lastHud = 0;
   let trail = [];
+  let doubleTrail = [];
+  let ghostTrail = [];
   let bg = document.createElement('canvas');
   let bgCtx = bg.getContext('2d');
   const pivot = { x: 0, y: 0 };
@@ -357,11 +428,29 @@
   }
 
   function geometry() {
+    const dockTop = dockEl.getBoundingClientRect().top;
+    pivot.x = W / 2;
+    if (mode === 'double') {
+      // 双摆可 360° 旋转，两根摆杆的总可达半径 R = 1.8·L1 围成一个整圆。
+      // 取视口顶部留白 8px、底部面板上方留白 14px，按这个整圆的可用半径等比例缩放两杆，
+      // 并把摆心放在竖直中点，保证任意摆角（包括指向正上方）都不会被裁切。
+      const topGap = 8;
+      const bottomGap = 14;
+      const availV = (dockTop - bottomGap - topGap) / 2 - BOB_R;
+      const availH = W / 2 - BOB_R - 12;
+      const fit = Math.max(60, Math.min(availV, availH));
+      effL1 = Math.max(30, Math.min(length, fit / (1 + DOUBLE_L2_RATIO)));
+      effL2 = effL1 * DOUBLE_L2_RATIO;
+      const reach = effL1 + effL2;
+      const centerY = (topGap + dockTop - bottomGap) / 2;
+      const minY = topGap + BOB_R + reach;
+      const maxY = dockTop - bottomGap - BOB_R - reach;
+      pivot.y = maxY < minY ? minY : Math.max(minY, Math.min(centerY, maxY));
+      return;
+    }
     // 摆心固定在画布上半部；实际摆长同时受水平半宽和底部控制面板上沿约束，
     // 保证滑块拉到 350px 或窄屏下，摆球也不会被视口与控制面板裁切。
-    pivot.x = W / 2;
     pivot.y = Math.max(104, H * 0.5 - 118);
-    const dockTop = dockEl.getBoundingClientRect().top;
     const availV = dockTop - pivot.y - BOB_R - 18;
     const availH = Math.min(pivot.x, W - pivot.x) - BOB_R - 12;
     effectiveL = Math.max(40, Math.min(length, availV, availH));
@@ -380,8 +469,10 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     geometry();
-    periodVal.textContent = smallAnglePeriod().toFixed(2);
+    if (mode === 'single') periodVal.textContent = smallAnglePeriod().toFixed(2);
     trail = [];
+    doubleTrail = [];
+    ghostTrail = [];
     buildBackground();
   }
 
@@ -462,6 +553,28 @@
 
   // 随摆长实时重绘的刻度环、±80° 摆动包络与角度注记
   function drawGuides() {
+    if (mode === 'double') {
+      // 双摆模式：用两圈虚线圆标出两根摆杆的可达半径，不限制角度
+      ctx.save();
+      ctx.translate(pivot.x, pivot.y);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 7]);
+      for (const r of [effL1, effL1 + effL2]) {
+        ctx.strokeStyle = 'rgba(120,205,255,0.12)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.setLineDash([2, 7]);
+      ctx.strokeStyle = 'rgba(120,190,225,0.10)';
+      ctx.beginPath();
+      ctx.moveTo(0, 24);
+      ctx.lineTo(0, effL1 + effL2 + 18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
     const L = effectiveL;
     ctx.save();
     ctx.translate(pivot.x, pivot.y);
@@ -534,6 +647,55 @@
     omega += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
   }
 
+  // ---- 双摆物理（进阶挑战 A）---------------------------------------------
+  // 拉格朗日方程，m1 = m2 = m，L1 = effL1，L2 = effL2，g = gravityPx：
+  //   D  = 3 − cos 2(θ1 − θ2)
+  //   N1 = −g[3 sinθ1 + sin(θ1 − 2θ2)] − 2 sin(θ1 − θ2)[ω2²L2 + ω1²L1 cos(θ1 − θ2)]
+  //   N2 = 2 sin(θ1 − θ2)[2ω1²L1 + 2g cosθ1 + ω2²L2 cos(θ1 − θ2)]
+  //   θ1'' = N1 / (L1·D) − k·ω1 ,  θ2'' = N2 / (L2·D) − k·ω2
+  // 状态向量 s = [θ1, θ2, ω1, ω2]，导数 [ω1, ω2, θ1'', θ2'']。
+  function doubleDeriv(s) {
+    const t1 = s[0], t2 = s[1], w1 = s[2], w2 = s[3];
+    const d = t1 - t2;
+    const sinD = Math.sin(d);
+    const cosD = Math.cos(d);
+    const denom = 3 - Math.cos(2 * d);
+    const a1 = (-gravityPx * (3 * Math.sin(t1) + Math.sin(t1 - 2 * t2)) -
+      2 * sinD * (w2 * w2 * effL2 + w1 * w1 * effL1 * cosD)) / (effL1 * denom) - damping * w1;
+    const a2 = (2 * sinD * (2 * w1 * w1 * effL1 + 2 * gravityPx * Math.cos(t1) + w2 * w2 * effL2 * cosD)) /
+      (effL2 * denom) - damping * w2;
+    return [w1, w2, a1, a2];
+  }
+
+  function rk4Double(s, h) {
+    const k1 = doubleDeriv(s);
+    const k2 = doubleDeriv([s[0] + k1[0] * h / 2, s[1] + k1[1] * h / 2, s[2] + k1[2] * h / 2, s[3] + k1[3] * h / 2]);
+    const k3 = doubleDeriv([s[0] + k2[0] * h / 2, s[1] + k2[1] * h / 2, s[2] + k2[2] * h / 2, s[3] + k2[3] * h / 2]);
+    const k4 = doubleDeriv([s[0] + k3[0] * h, s[1] + k3[1] * h, s[2] + k3[2] * h, s[3] + k3[3] * h]);
+    return [0, 1, 2, 3].map((i) => s[i] + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+
+  function integrateDouble(h) {
+    const next = rk4Double([dT1, dT2, dW1, dW2], h);
+    dT1 = next[0]; dT2 = next[1]; dW1 = next[2]; dW2 = next[3];
+    if (ghostOn) {
+      const gNext = rk4Double([gT1, gT2, gW1, gW2], h);
+      gT1 = gNext[0]; gT2 = gNext[1]; gW1 = gNext[2]; gW2 = gNext[3];
+    }
+  }
+
+  function doublePositions(t1, t2) {
+    const b1 = {
+      x: pivot.x + Math.sin(t1) * effL1,
+      y: pivot.y + Math.cos(t1) * effL1
+    };
+    const b2 = {
+      x: b1.x + Math.sin(t2) * effL2,
+      y: b1.y + Math.cos(t2) * effL2
+    };
+    return { b1, b2 };
+  }
+
   function bobPosition(th) {
     return {
       x: pivot.x + Math.sin(th) * effectiveL,
@@ -561,20 +723,47 @@
     omega = 0;
   }
 
-  function nearBob(x, y) {
+  // 双摆：拖动上球直接设定 θ1；拖动下球则以当前上球位置为支点设定 θ2。
+  // 拖拽期间两根摆杆角速度清零，松手后主摆从静止释放（对照摆仍从初始扰动演化）。
+  function setDoubleFromPoint(x, y) {
+    if (dragRod === 1) {
+      dT1 = Math.atan2(x - pivot.x, y - pivot.y);
+    } else if (dragRod === 2) {
+      const b1 = doublePositions(dT1, dT2).b1;
+      dT2 = Math.atan2(x - b1.x, y - b1.y);
+    } else {
+      return;
+    }
+    dW1 = 0;
+    dW2 = 0;
+  }
+
+  function hitTest(x, y) {
+    if (mode === 'double') {
+      const pos = doublePositions(dT1, dT2);
+      // 下球画在上层，命中判定也优先它
+      if (Math.hypot(x - pos.b2.x, y - pos.b2.y) <= BOB_R + 22) return { rod: 2 };
+      if (Math.hypot(x - pos.b1.x, y - pos.b1.y) <= DOUBLE_BOB1_R + 24) return { rod: 1 };
+      return null;
+    }
     const b = bobPosition(theta);
-    return Math.hypot(x - b.x, y - b.y) <= BOB_R + 22;
+    return Math.hypot(x - b.x, y - b.y) <= BOB_R + 22 ? { rod: 1 } : null;
   }
 
   canvas.addEventListener('pointerdown', (e) => {
     const p = pointerPos(e);
-    if (!nearBob(p.x, p.y)) return;
+    const hit = hitTest(p.x, p.y);
+    if (!hit) return;
     dragging = true;
-    hovering = true;
+    dragRod = hit.rod;
+    hoverRod = hit.rod;
     accumulator = 0;
     trail = [];
+    doubleTrail = [];
+    ghostTrail = [];
     canvas.setPointerCapture(e.pointerId);
-    setThetaFromPoint(p.x, p.y);
+    if (mode === 'double') setDoubleFromPoint(p.x, p.y);
+    else setThetaFromPoint(p.x, p.y);
     canvas.style.cursor = 'grabbing';
     e.preventDefault();
   });
@@ -582,22 +771,29 @@
   canvas.addEventListener('pointermove', (e) => {
     const p = pointerPos(e);
     if (dragging) {
-      setThetaFromPoint(p.x, p.y);
+      if (mode === 'double') setDoubleFromPoint(p.x, p.y);
+      else setThetaFromPoint(p.x, p.y);
       return;
     }
-    hovering = nearBob(p.x, p.y);
-    canvas.style.cursor = hovering ? 'grab' : 'default';
+    const hit = hitTest(p.x, p.y);
+    hoverRod = hit ? hit.rod : 0;
+    canvas.style.cursor = hoverRod ? 'grab' : 'default';
   });
 
   function endDrag(e) {
     if (!dragging) return;
     dragging = false;
     omega = 0;
+    dW1 = 0;
+    dW2 = 0;
     accumulator = 0;
     lastFrame = performance.now();
     trail = [];
-    if (e && e.pointerType && e.pointerType !== 'mouse') hovering = false;
-    canvas.style.cursor = hovering ? 'grab' : 'default';
+    doubleTrail = [];
+    ghostTrail = [];
+    dragRod = 0;
+    hoverRod = 0;
+    canvas.style.cursor = 'default';
     if (e && canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
@@ -605,7 +801,10 @@
 
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('lostpointercapture', () => { dragging = false; });
+  canvas.addEventListener('lostpointercapture', () => { dragging = false; dragRod = 0; });
+  canvas.addEventListener('pointerleave', () => {
+    if (!dragging) { hoverRod = 0; canvas.style.cursor = 'default'; }
+  });
 
   // ---- 控制 --------------------------------------------------------------
   function setPaused(value) {
@@ -622,11 +821,23 @@
     setPaused(!paused);
   }
 
-  function resetSim() {
+  function resetSingleState() {
     theta = THETA0;
     omega = 0;
-    accumulator = 0;
     trail = [];
+  }
+
+  function resetDoubleState() {
+    dT1 = DOUBLE_THETA1; dT2 = DOUBLE_THETA2; dW1 = 0; dW2 = 0;
+    gT1 = DOUBLE_THETA1 + GHOST_DELTA; gT2 = DOUBLE_THETA2; gW1 = 0; gW2 = 0;
+    doubleTrail = [];
+    ghostTrail = [];
+  }
+
+  function resetSim() {
+    resetSingleState();
+    resetDoubleState();
+    accumulator = 0;
     lastFrame = performance.now();
     setPaused(false);
     updateHud(performance.now(), true);
@@ -634,6 +845,67 @@
 
   pauseBtn.addEventListener('click', togglePause);
   resetBtn.addEventListener('click', resetSim);
+
+  // ---- 模拟模式：阻尼单摆基础版 / 双摆混沌进阶挑战 / 双摆 + 0.1° 对照摆 ----
+  function applyModeUi() {
+    const isDouble = mode === 'double';
+    document.body.classList.toggle('mode-double', isDouble);
+    modeSingleBtn.classList.toggle('is-active', !isDouble);
+    modeSingleBtn.setAttribute('aria-pressed', String(!isDouble));
+    modeDoubleBtn.classList.toggle('is-active', isDouble && !ghostOn);
+    modeDoubleBtn.setAttribute('aria-pressed', String(isDouble && !ghostOn));
+    modeGhostBtn.classList.toggle('is-active', isDouble && ghostOn);
+    modeGhostBtn.setAttribute('aria-pressed', String(isDouble && ghostOn));
+    modeTitle.textContent = isDouble ? '双摆混沌' : '阻尼单摆';
+    document.title = isDouble ? '双摆混沌 · Pendulum Lab' : '阻尼单摆 · Pendulum Lab';
+    formulaLine.innerHTML = isDouble ? DOUBLE_FORMULA_HTML : SINGLE_FORMULA_HTML;
+    if (isDouble) {
+      theta0Info.innerHTML = 'θ₁₀ <b>120°</b> / θ₂₀ <b>−30°</b>';
+      thetaLabel.textContent = '摆角1 / θ₁';
+      thetaUnit.textContent = '°';
+      omegaLabel.textContent = '摆角2 / θ₂';
+      omegaUnit.textContent = '°';
+      if (ghostOn) {
+        periodLabel.textContent = '偏差 / Δθ₂';
+        periodUnit.textContent = '°';
+      } else {
+        periodLabel.textContent = '角速度 / ω₁';
+        periodUnit.textContent = 'rad/s';
+      }
+    } else {
+      theta0Info.innerHTML = 'θ₀ <b>45°</b>';
+      thetaLabel.textContent = '摆角 / θ';
+      thetaUnit.textContent = '°';
+      omegaLabel.textContent = '角速度 / ω';
+      omegaUnit.textContent = 'rad/s';
+      periodLabel.textContent = '小角周期 / T₀';
+      periodUnit.textContent = 's';
+      periodVal.textContent = smallAnglePeriod().toFixed(2);
+    }
+  }
+
+  function setMode(nextMode, nextGhost) {
+    nextGhost = Boolean(nextGhost);
+    if (mode === nextMode && ghostOn === nextGhost) return;
+    mode = nextMode;
+    ghostOn = nextGhost;
+    dragging = false;
+    dragRod = 0;
+    hoverRod = 0;
+    canvas.style.cursor = 'default';
+    resetSingleState();
+    resetDoubleState();
+    accumulator = 0;
+    lastFrame = performance.now();
+    lastHud = 0;
+    geometry();
+    applyModeUi();
+    updateHud(performance.now(), true);
+  }
+
+  modeSingleBtn.addEventListener('click', () => setMode('single', false));
+  modeDoubleBtn.addEventListener('click', () => setMode('double', false));
+  modeGhostBtn.addEventListener('click', () => setMode('double', true));
 
   function paintRange(el) {
     const min = Number(el.min);
@@ -649,7 +921,7 @@
     lVal.textContent = shown;
     lInline.textContent = shown;
     paintRange(lengthEl);
-    periodVal.textContent = smallAnglePeriod().toFixed(2);
+    if (mode === 'single') periodVal.textContent = smallAnglePeriod().toFixed(2);
   }
 
   function syncGravity() {
@@ -659,7 +931,7 @@
     gVal.textContent = shown;
     gInline.textContent = shown;
     paintRange(gravityEl);
-    periodVal.textContent = smallAnglePeriod().toFixed(2);
+    if (mode === 'single') periodVal.textContent = smallAnglePeriod().toFixed(2);
   }
 
   function syncDamping() {
@@ -917,25 +1189,304 @@
     ctx.fill();
   }
 
-  function drawHover(b) {
-    if (!hovering && !dragging) return;
+  function drawHover(b, radius = BOB_R, anchor = pivot) {
+    if (!hoverRod && !dragging) return;
     ctx.save();
     ctx.strokeStyle = dragging ? 'rgba(101,230,255,0.55)' : 'rgba(101,230,255,0.28)';
     ctx.lineWidth = 1;
     ctx.setLineDash(dragging ? [2, 4] : [1, 5]);
     ctx.beginPath();
-    ctx.arc(b.x, b.y, BOB_R + 12, 0, TAU);
+    ctx.arc(b.x, b.y, radius + 12, 0, TAU);
     ctx.stroke();
     ctx.setLineDash([]);
 
     if (dragging) {
-      // 拖动时显示到摆心的辅助线
+      // 拖动时显示到支点的辅助线：上摆球连向固定摆心，下摆球连向上摆球
       ctx.strokeStyle = 'rgba(101,230,255,0.18)';
       ctx.beginPath();
-      ctx.moveTo(pivot.x, pivot.y);
+      ctx.moveTo(anchor.x, anchor.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  // ---- 双摆绘制（进阶挑战 A）---------------------------------------------
+  function pushDoubleTrails(now, pos, ghostPos) {
+    const last = doubleTrail[doubleTrail.length - 1];
+    if (!last || Math.hypot(pos.b2.x - last.x, pos.b2.y - last.y) > 0.6) {
+      doubleTrail.push({ x: pos.b2.x, y: pos.b2.y, t: now, hue: (now * 0.12) % 360 });
+    }
+    while (doubleTrail.length > DOUBLE_TRAIL_MAX ||
+      (doubleTrail.length && now - doubleTrail[0].t > DOUBLE_TRAIL_MS)) {
+      doubleTrail.shift();
+    }
+    if (ghostOn && ghostPos) {
+      const gl = ghostTrail[ghostTrail.length - 1];
+      if (!gl || Math.hypot(ghostPos.b2.x - gl.x, ghostPos.b2.y - gl.y) > 0.6) {
+        ghostTrail.push({ x: ghostPos.b2.x, y: ghostPos.b2.y, t: now });
+      }
+      while (ghostTrail.length > 260 ||
+        (ghostTrail.length && now - ghostTrail[0].t > GHOST_TRAIL_MS)) {
+        ghostTrail.shift();
+      }
+    }
+  }
+
+  function drawDoubleTrail(now) {
+    if (doubleTrail.length < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 宽而淡的辉光底
+    ctx.beginPath();
+    ctx.moveTo(doubleTrail[0].x, doubleTrail[0].y);
+    for (let i = 1; i < doubleTrail.length; i++) ctx.lineTo(doubleTrail[i].x, doubleTrail[i].y);
+    const headHue = doubleTrail[doubleTrail.length - 1].hue;
+    ctx.strokeStyle = `hsla(${headHue.toFixed(1)},100%,70%,0.05)`;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    // 彩虹渐变拖尾：每一小段按生成时刻取色相，越旧越窄越淡
+    for (let i = 1; i < doubleTrail.length; i++) {
+      const p0 = doubleTrail[i - 1];
+      const p1 = doubleTrail[i];
+      const age = (now - p1.t) / DOUBLE_TRAIL_MS;
+      const fade = Math.pow(Math.max(0, 1 - age), 1.3);
+      const a = fade * 0.68;
+      if (a <= 0.004) continue;
+      ctx.strokeStyle = `hsla(${p1.hue.toFixed(1)},100%,66%,${a.toFixed(3)})`;
+      ctx.lineWidth = 0.9 + fade * 3.0;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGhostTrail(now) {
+    if (!ghostOn || ghostTrail.length < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (let i = 1; i < ghostTrail.length; i++) {
+      const p0 = ghostTrail[i - 1];
+      const p1 = ghostTrail[i];
+      const age = (now - p1.t) / GHOST_TRAIL_MS;
+      const fade = Math.max(0, 1 - age);
+      const a = fade * 0.20;
+      if (a <= 0.003) continue;
+      ctx.strokeStyle = `rgba(255,196,120,${a.toFixed(3)})`;
+      ctx.lineWidth = 0.7 + fade * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 两次摆的当前摆角弧：θ1 以摆心为顶点，θ2 以上摆球为顶点
+  function drawDoubleArcs(now, pos) {
+    const hue = (now * 0.12) % 360;
+    function sector(cx, cy, r, angle, color, rayColor) {
+      const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+      if (Math.abs(a) < 0.02) return;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI / 2, Math.PI / 2 - a, a > 0);
+      ctx.stroke();
+      ctx.strokeStyle = rayColor;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, cy + r + 6);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.sin(a) * (r + 6), cy + Math.cos(a) * (r + 6));
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.lineWidth = 1;
+    sector(pivot.x, pivot.y, 52, dT1, 'rgba(101,230,255,0.46)', 'rgba(101,230,255,0.12)');
+    sector(pos.b1.x, pos.b1.y, 34, dT2, `hsla(${hue.toFixed(1)},100%,74%,0.52)`, `hsla(${hue.toFixed(1)},100%,74%,0.14)`);
+    ctx.restore();
+  }
+
+  function drawLink(a, b, fromColor, toColor, glowColor) {
+    const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    grad.addColorStop(0, fromColor);
+    grad.addColorStop(1, toColor);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232,253,255,0.20)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    for (const t of [0.38, 0.68]) {
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      ctx.fillStyle = 'rgba(220,240,255,0.34)';
+      ctx.beginPath();
+      ctx.arc(x, y, 1.3, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawAuxBob(b, now) {
+    const r = DOUBLE_BOB1_R;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 520);
+    const glowR = 40 + pulse * 4;
+    const halo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, glowR);
+    halo.addColorStop(0, 'rgba(110,236,255,0.26)');
+    halo.addColorStop(0.35, 'rgba(86,214,245,0.09)');
+    halo.addColorStop(1, 'rgba(75,160,230,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, glowR, 0, TAU);
+    ctx.fill();
+
+    // 反向缓慢旋转的细刻度环
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(-now * 0.00042);
+    ctx.strokeStyle = 'rgba(101,230,255,0.26)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 9, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    const body = ctx.createRadialGradient(b.x - r * 0.34, b.y - r * 0.4, r * 0.1, b.x + r * 0.12, b.y + r * 0.18, r + 4);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.24, '#c8f8ff');
+    body.addColorStop(0.56, '#5fdcf6');
+    body.addColorStop(0.84, '#1a9fc4');
+    body.addColorStop(1, '#07516b');
+    ctx.save();
+    ctx.shadowColor = 'rgba(101,230,255,0.72)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(206,249,255,0.58)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, TAU);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.beginPath();
+    ctx.ellipse(b.x - r * 0.31, b.y - r * 0.4, r * 0.275, r * 0.175, -0.6, 0, TAU);
+    ctx.fill();
+  }
+
+  function drawRainbowBob(b, now) {
+    const r = BOB_R;
+    const hue = (now * 0.12) % 360;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 560);
+    const glowR = 66 + pulse * 5;
+    const halo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, glowR);
+    halo.addColorStop(0, `hsla(${hue.toFixed(1)},100%,66%,0.30)`);
+    halo.addColorStop(0.32, `hsla(${((hue + 60) % 360).toFixed(1)},100%,66%,0.10)`);
+    halo.addColorStop(0.68, `hsla(${((hue + 160) % 360).toFixed(1)},100%,60%,0.04)`);
+    halo.addColorStop(1, 'hsla(280,100%,60%,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, glowR, 0, TAU);
+    ctx.fill();
+
+    // 旋转虚线刻度环，色相跟随下摆球
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(now * 0.00085);
+    ctx.strokeStyle = `hsla(${hue.toFixed(1)},100%,72%,0.34)`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 11, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 球体：由高光到边缘依次过渡多个色相，形成彩虹流转
+    const body = ctx.createRadialGradient(b.x - 5.5, b.y - 6.5, 1.5, b.x + 2, b.y + 3, r + 6);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.20, `hsl(${hue.toFixed(1)},100%,86%)`);
+    body.addColorStop(0.46, `hsl(${((hue + 70) % 360).toFixed(1)},100%,64%)`);
+    body.addColorStop(0.72, `hsl(${((hue + 165) % 360).toFixed(1)},96%,56%)`);
+    body.addColorStop(1, `hsl(${((hue + 250) % 360).toFixed(1)},88%,38%)`);
+
+    ctx.save();
+    ctx.shadowColor = `hsla(${hue.toFixed(1)},100%,65%,0.8)`;
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = `hsla(${hue.toFixed(1)},100%,88%,0.72)`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, TAU);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.beginPath();
+    ctx.ellipse(b.x - 5, b.y - 6.5, 4.4, 2.8, -0.6, 0, TAU);
+    ctx.fill();
+  }
+
+  // 对照摆：琥珀色虚线空心摆，与彩虹主摆形成清晰对比
+  function drawGhost(pos) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,200,130,0.52)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pivot.x, pivot.y);
+    ctx.lineTo(pos.b1.x, pos.b1.y);
+    ctx.lineTo(pos.b2.x, pos.b2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(255,214,160,0.62)';
+    ctx.beginPath();
+    ctx.arc(pos.b1.x, pos.b1.y, 3.4, 0, TAU);
+    ctx.fill();
+
+    ctx.shadowColor = 'rgba(255,180,100,0.55)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(255,196,120,0.15)';
+    ctx.strokeStyle = 'rgba(255,214,150,0.88)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(pos.b2.x, pos.b2.y, 13, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -957,10 +1508,27 @@
   function updateHud(now, force) {
     if (!force && now - lastHud < 70) return;
     lastHud = now;
+    if (mode === 'double') {
+      thetaVal.textContent = displayPrincipalAngle(dT1);
+      omegaVal.textContent = displayPrincipalAngle(dT2);
+      if (ghostOn) {
+        let diff = (dT2 - gT2) * RAD_TO_DEG;
+        diff = ((diff % 360) + 540) % 360 - 180;
+        periodVal.textContent = Math.abs(diff).toFixed(1).replace('-', '−');
+      } else {
+        periodVal.textContent = Math.abs(dW1) < 0.005 ? '0.00' : dW1.toFixed(2).replace('-', '−');
+      }
+      return;
+    }
     const deg = theta * RAD_TO_DEG;
     thetaVal.textContent = Math.abs(deg) < 0.05 ? '0.0' : deg.toFixed(1).replace('-', '−');
     const om = Math.abs(omega) < 0.005 ? '0.00' : omega.toFixed(2).replace('-', '−');
     omegaVal.textContent = om;
+  }
+
+  function displayPrincipalAngle(rad) {
+    let deg = ((rad * RAD_TO_DEG % 360) + 540) % 360 - 180;
+    return Math.abs(deg) < 0.05 ? '0.0' : deg.toFixed(1).replace('-', '−');
   }
 
   // ---- 主循环 ------------------------------------------------------------
@@ -973,7 +1541,8 @@
       accumulator += dt;
       let guard = 0;
       while (accumulator >= FIXED_DT && guard < 16) {
-        integrate(FIXED_DT);
+        if (mode === 'single') integrate(FIXED_DT);
+        else integrateDouble(FIXED_DT);
         accumulator -= FIXED_DT;
         guard++;
       }
@@ -982,20 +1551,39 @@
       accumulator = 0;
     }
 
-    const b = bobPosition(theta);
-    if (!paused && !dragging) pushTrail(b, now);
-
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(bg, 0, 0, W, H);
 
     drawGuides();
-    drawTrail(now);
-    drawAngleArc(now);
-    drawRod(b, now);
-    drawBob(b, now);
-    drawPivot(now);
-    drawHover(b);
+    if (mode === 'single') {
+      const b = bobPosition(theta);
+      if (!paused && !dragging) pushTrail(b, now);
+      drawTrail(now);
+      drawAngleArc(now);
+      drawRod(b, now);
+      drawBob(b, now);
+      drawPivot(now);
+      drawHover(b);
+    } else {
+      const pos = doublePositions(dT1, dT2);
+      const ghostPos = ghostOn ? doublePositions(gT1, gT2) : null;
+      if (!paused && !dragging) pushDoubleTrails(now, pos, ghostPos);
+      const hue = (now * 0.12) % 360;
+      drawGhostTrail(now);
+      drawDoubleTrail(now);
+      drawDoubleArcs(now, pos);
+      drawLink(pivot, pos.b1, 'rgba(208,247,255,0.92)', 'rgba(88,178,210,0.58)', 'rgba(101,230,255,0.42)');
+      drawLink(pos.b1, pos.b2, 'rgba(226,214,255,0.92)', 'rgba(150,166,255,0.62)', `hsla(${hue.toFixed(1)},100%,70%,0.45)`);
+      if (ghostPos) drawGhost(ghostPos);
+      drawAuxBob(pos.b1, now);
+      drawRainbowBob(pos.b2, now);
+      drawPivot(now);
+      if (hoverRod) {
+        const lower = hoverRod === 2;
+        drawHover(lower ? pos.b2 : pos.b1, lower ? BOB_R : DOUBLE_BOB1_R, lower ? pos.b1 : pivot);
+      }
+    }
 
     updateHud(now, false);
     requestAnimationFrame(frame);
